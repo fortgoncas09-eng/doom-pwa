@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="SNES">
+<meta name="theme-color" content="#000000">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<title>SNES Player</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #000; color: #eee;
+    font-family: -apple-system, system-ui, sans-serif; overflow: hidden;
+    -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+  #game { position: fixed; inset: 0;
+    padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+  #setup { position: fixed; inset: 0; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; gap: 16px; padding: 24px; text-align: center; }
+  #setup h1 { margin: 0; font-size: 22px; }
+  #setup p { margin: 0; max-width: 420px; color: #aaa; font-size: 15px; line-height: 1.4; }
+  .btn { background: #c0281c; color: #fff; border: 0; border-radius: 12px;
+    padding: 14px 22px; font-size: 17px; font-weight: 600; }
+  .btn.secondary { background: #333; font-size: 14px; padding: 10px 16px; }
+  #reset { position: fixed; top: calc(env(safe-area-inset-top) + 6px); right: calc(env(safe-area-inset-right) + 6px);
+    z-index: 9999; opacity: .35; display: none; }
+  #msg { color: #f88; font-size: 14px; }
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+<div id="setup" class="hidden">
+  <h1>SNES Player</h1>
+  <p>Escolhe o ficheiro do jogo (.sfc, .smc ou .zip). Fica guardado neste iPhone, por isso só precisas de o escolher uma vez — depois funciona offline.</p>
+  <button class="btn" id="pick">Escolher ROM</button>
+  <input type="file" id="file" class="hidden">
+  <div id="msg"></div>
+  <p id="iosHint" class="hidden">Dica: no Safari toca em Partilhar → “Adicionar ao ecrã principal” para abrir em ecrã inteiro como app.</p>
+</div>
+<div id="game"></div>
+<button class="btn secondary" id="reset" title="Trocar ROM">⟲ ROM</button>
+
+<script>
+const DB = "snes-pwa", STORE = "rom", KEY = "current";
+
+function db() {
+  return new Promise((res, rej) => {
+    const r = indexedDB.open(DB, 1);
+    r.onupgradeneeded = () => r.result.createObjectStore(STORE);
+    r.onsuccess = () => res(r.result);
+    r.onerror = () => rej(r.error);
+  });
+}
+async function dbOp(mode, fn) {
+  const d = await db();
+  return new Promise((res, rej) => {
+    const tx = d.transaction(STORE, mode);
+    const req = fn(tx.objectStore(STORE));
+    tx.oncomplete = () => res(req && req.result);
+    tx.onerror = () => rej(tx.error);
+  });
+}
+const getRom = () => dbOp("readonly", s => s.get(KEY));
+const putRom = (v) => dbOp("readwrite", s => s.put(v, KEY));
+const delRom = () => dbOp("readwrite", s => s.delete(KEY));
+
+function start(rom, fromPicker) {
+  document.getElementById("setup").classList.add("hidden");
+  document.getElementById("reset").style.display = "block";
+  window.EJS_player = "#game";
+  window.EJS_core = "snes";
+  window.EJS_pathtodata = "data/";
+  window.EJS_DEBUG_XX = true;          // load the bundled (non-minified) sources
+  window.EJS_gameUrl = new File([rom.data], rom.name);
+  window.EJS_gameName = rom.name.replace(/\.[^.]+$/, "");
+  window.EJS_language = "pt-BR";
+  window.EJS_startOnLoaded = !!fromPicker;   // iOS needs a tap to enable sound
+  window.EJS_color = "#c0281c";
+  window.EJS_threads = false;
+  const s = document.createElement("script");
+  s.src = "data/loader.js";
+  document.body.appendChild(s);
+}
+
+function showSetup() {
+  document.getElementById("setup").classList.remove("hidden");
+  const standalone = navigator.standalone || matchMedia("(display-mode: standalone), (display-mode: fullscreen)").matches;
+  if (/iPhone|iPad|iPod/.test(navigator.userAgent) && !standalone)
+    document.getElementById("iosHint").classList.remove("hidden");
+}
+
+document.getElementById("pick").onclick = () => document.getElementById("file").click();
+document.getElementById("file").onchange = async (e) => {
+  const f = e.target.files[0];
+  if (!f) return;
+  const rom = { name: f.name, data: await f.arrayBuffer() };
+  try { await putRom(rom); } catch (err) {
+    document.getElementById("msg").textContent = "Não foi possível guardar a ROM (" + err + "). Vai funcionar só nesta sessão.";
+  }
+  start(rom, true);
+};
+let armed = false;
+document.getElementById("reset").onclick = async (e) => {
+  if (!armed) { armed = true; e.target.textContent = "Tocar de novo p/ trocar"; setTimeout(() => { armed = false; e.target.textContent = "⟲ ROM"; }, 3000); return; }
+  try { await delRom(); } catch (err) {}
+  location.reload();
+};
+
+try { if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {}); } catch (e) {}
+try { navigator.storage.persist().catch(() => {}); } catch (e) {}
+
+getRom().then(r => r ? start(r, false) : showSetup()).catch(showSetup);
+</script>
+</body>
+</html>

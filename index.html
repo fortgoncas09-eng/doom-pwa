@@ -15,8 +15,63 @@
   html, body { margin: 0; height: 100%; background: #000; color: #eee;
     font-family: -apple-system, system-ui, sans-serif; overflow: hidden;
     -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
-  #game { position: fixed; inset: 0;
-    padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+  :root { --st: env(safe-area-inset-top); --sb: env(safe-area-inset-bottom);
+    --sl: env(safe-area-inset-left); --sr: env(safe-area-inset-right); }
+  /* Game area: full screen when lying down, top part when upright */
+  #game { position: fixed; left: 0; right: 0; top: var(--st); bottom: 0; }
+  @media (orientation: portrait) { #game { height: 75vw; bottom: auto; } }
+  .ejs_virtualGamepad_parent { display: none !important; }
+
+  /* Custom touch controls */
+  #pad { position: fixed; inset: 0; z-index: 50; pointer-events: none; touch-action: none;
+    -webkit-user-select: none; user-select: none; }
+  #pad > * { pointer-events: auto; position: absolute; touch-action: none; }
+  .b { border-radius: 50%; display: flex; align-items: center; justify-content: center;
+    font: 700 22px/1 -apple-system, system-ui, sans-serif; color: #fff;
+    background: rgba(255,255,255,.14); border: 2px solid rgba(255,255,255,.35); }
+  .b.on { background: rgba(255,255,255,.45); }
+  .b.sm { border-radius: 18px; font-size: 13px; font-weight: 600; }
+  #stick { width: 150px; height: 150px; border-radius: 50%;
+    background: rgba(255,255,255,.08); border: 2px solid rgba(255,255,255,.25); }
+  #knob { position: absolute; left: 50%; top: 50%; width: 64px; height: 64px; margin: -32px 0 0 -32px;
+    border-radius: 50%; background: rgba(255,255,255,.35); pointer-events: none; }
+  #abxy { width: 176px; height: 176px; }
+  #abxy .b { position: absolute; width: 64px; height: 64px; }
+  [data-b=X] { left: 56px; top: 0; }  [data-b=A] { right: 0; top: 56px; }
+  [data-b=Y] { left: 0; top: 56px; }  [data-b=B] { left: 56px; bottom: 0; }
+  [data-b=B] { background: rgba(192,40,28,.45); }
+  #L, #R { width: 84px; height: 40px; }
+  #SELECT, #START { width: 70px; height: 34px; }
+  #gear { width: 40px; height: 34px; font-size: 18px; }
+
+  /* lying down: controls on both sides of the picture */
+  @media (orientation: landscape) {
+    #pad { opacity: .75; }
+    #stick { left: calc(var(--sl) + 14px); bottom: calc(var(--sb) + 18px); }
+    #abxy  { right: calc(var(--sr) + 10px); bottom: calc(var(--sb) + 10px); }
+    #L { left: calc(var(--sl) + 14px); top: calc(var(--st) + 12px); }
+    #R { right: calc(var(--sr) + 14px); top: calc(var(--st) + 12px); }
+    #SELECT { left: calc(var(--sl) + 14px); top: calc(var(--st) + 64px); }
+    #START  { right: calc(var(--sr) + 14px); top: calc(var(--st) + 64px); }
+    #gear { left: 50%; margin-left: -20px; top: calc(var(--st) + 4px); opacity: .5; }
+  }
+  /* upright: controls below the picture */
+  @media (orientation: portrait) {
+    #stick { left: 22px; bottom: calc(var(--sb) + 48px); width: 170px; height: 170px; }
+    #abxy  { right: 16px; bottom: calc(var(--sb) + 40px); transform: scale(1.1); transform-origin: right bottom; }
+    #L { left: 22px; top: calc(var(--st) + 75vw + 24px); }
+    #R { right: 22px; top: calc(var(--st) + 75vw + 24px); }
+    #SELECT { left: 50%; margin-left: -78px; top: calc(var(--st) + 75vw + 27px); }
+    #START  { left: 50%; margin-left: 8px;  top: calc(var(--st) + 75vw + 27px); }
+    #gear { left: 50%; margin-left: -20px; top: calc(var(--st) + 75vw + 76px); }
+  }
+  #menu { position: fixed; inset: 0; z-index: 100; background: rgba(0,0,0,.85);
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 24px; text-align: center; }
+  #menu h2 { margin: 0; font-size: 18px; }
+  #menu p { margin: 0; color: #aaa; font-size: 13px; max-width: 380px; }
+  .seg { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; }
+  .seg button { background: #333; color: #fff; border: 0; border-radius: 10px; padding: 10px 14px; font-size: 15px; min-width: 64px; }
+  .seg button.sel { background: #c0281c; }
   #setup { position: fixed; inset: 0; z-index: 10; display: flex; flex-direction: column;
     align-items: center; justify-content: center; gap: 16px; padding: 24px; text-align: center; }
   #setup h1 { margin: 0; font-size: 22px; }
@@ -26,8 +81,6 @@
   label.btn { position: relative; display: inline-block; cursor: pointer; overflow: hidden; }
   #file { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; font-size: 100px; cursor: pointer; }
   .btn.secondary { background: #333; font-size: 14px; padding: 10px 16px; }
-  #reset { position: fixed; top: calc(env(safe-area-inset-top) + 6px); right: calc(env(safe-area-inset-right) + 6px);
-    z-index: 9999; opacity: .35; display: none; }
   #msg { color: #f88; font-size: 14px; }
   .hidden { display: none !important; }
 </style>
@@ -35,14 +88,33 @@
 <body>
 <div id="setup" class="hidden">
   <h1>SNES Player</h1>
-  <small style="color:#666">v3</small>
+  <small style="color:#666">v4</small>
   <p>Escolhe o ficheiro do jogo (.sfc, .smc ou .zip). Fica guardado neste iPhone, por isso só precisas de o escolher uma vez — depois funciona offline.</p>
   <label class="btn" id="pick" for="file">Escolher ROM<input type="file" id="file"></label>
   <div id="msg"></div>
   <p id="iosHint" class="hidden">Dica: no Safari toca em Partilhar → “Adicionar ao ecrã principal” para abrir em ecrã inteiro como app.</p>
 </div>
 <div id="game" class="hidden"></div>
-<button class="btn secondary" id="reset" title="Trocar ROM">⟲ ROM</button>
+<div id="pad" class="hidden">
+  <div id="stick"><div id="knob"></div></div>
+  <div id="abxy"><div class="b" data-b="X">X</div><div class="b" data-b="Y">Y</div><div class="b" data-b="A">A</div><div class="b" data-b="B">B</div></div>
+  <div class="b sm" id="L" data-b="L">L</div>
+  <div class="b sm" id="R" data-b="R">R</div>
+  <div class="b sm" id="SELECT" data-b="SELECT">Select</div>
+  <div class="b sm" id="START" data-b="START">Start</div>
+  <div class="b sm" id="gear">⚙</div>
+</div>
+<div id="menu" class="hidden">
+  <h2>Velocidade do chip Super FX</h2>
+  <p>Valores mais altos dão mais FPS sem acelerar o jogo. Se o som falhar ou ficar lento, baixa o valor.</p>
+  <div class="seg" id="oc"></div>
+  <h2 style="margin-top:10px">Comandos</h2>
+  <div class="seg" id="op"></div>
+  <div class="seg" style="margin-top:10px">
+    <button id="reset">Trocar ROM</button>
+    <button id="close" class="sel">Voltar ao jogo</button>
+  </div>
+</div>
 
 <script>
 const DB = "snes-pwa", STORE = "rom", KEY = "current";
@@ -71,7 +143,9 @@ const delRom = () => dbOp("readwrite", s => s.delete(KEY));
 function start(rom, fromPicker) {
   document.getElementById("setup").classList.add("hidden");
   document.getElementById("game").classList.remove("hidden");
-  document.getElementById("reset").style.display = "block";
+  document.getElementById("pad").classList.remove("hidden");
+  window.EJS_defaultOptions = { snes9x_overclock_superfx: OC() };
+  window.EJS_onGameStart = () => applyOC();
   window.EJS_player = "#game";
   window.EJS_core = "snes";
   window.EJS_pathtodata = "data/";
@@ -105,10 +179,91 @@ document.getElementById("file").onchange = async (e) => {
 };
 let armed = false;
 document.getElementById("reset").onclick = async (e) => {
-  if (!armed) { armed = true; e.target.textContent = "Tocar de novo p/ trocar"; setTimeout(() => { armed = false; e.target.textContent = "⟲ ROM"; }, 3000); return; }
+  if (!armed) { armed = true; e.target.textContent = "Tocar de novo p/ trocar"; setTimeout(() => { armed = false; e.target.textContent = "Trocar ROM"; }, 3000); return; }
   try { await delRom(); } catch (err) {}
   location.reload();
 };
+
+/* ---------- touch controls ---------- */
+const IDX = { B: 0, Y: 1, SELECT: 2, START: 3, UP: 4, DOWN: 5, LEFT: 6, RIGHT: 7, A: 8, X: 9, L: 10, R: 11 };
+const ptrs = new Map();            // pointerId -> {stick:true} | {btn:name}
+let held = new Set();
+const send = (name, v) => { try { window.EJS_emulator.gameManager.simulateInput(0, IDX[name], v); } catch (e) {} };
+function sync() {
+  const now = new Set();
+  for (const p of ptrs.values()) for (const n of p.keys) now.add(n);
+  for (const n of held) if (!now.has(n)) send(n, 0);
+  for (const n of now) if (!held.has(n)) send(n, 1);
+  document.querySelectorAll("#pad [data-b]").forEach(el => el.classList.toggle("on", now.has(el.dataset.b)));
+  held = now;
+}
+const stick = document.getElementById("stick"), knob = document.getElementById("knob");
+function stickKeys(p, x, y) {
+  const r = stick.getBoundingClientRect(), R = r.width / 2;
+  let dx = x - (r.left + R), dy = y - (r.top + R);
+  const d = Math.hypot(dx, dy), max = R - 20;
+  const k = d > max ? max / d : 1;
+  knob.style.transform = `translate(${dx * k}px, ${dy * k}px)`;
+  p.keys = [];
+  if (d < R * 0.22) return;
+  const a = Math.atan2(dy, dx) * 180 / Math.PI;          // 0 = right, 90 = down
+  const sec = (Math.round(a / 45) + 8) % 8;              // 8 directions
+  p.keys = [["RIGHT"], ["RIGHT","DOWN"], ["DOWN"], ["DOWN","LEFT"], ["LEFT"], ["LEFT","UP"], ["UP"], ["UP","RIGHT"]][sec];
+}
+function btnKeys(p, x, y) {
+  const el = document.elementFromPoint(x, y);
+  const b = el && el.closest && el.closest("#pad [data-b]");
+  p.keys = b ? [b.dataset.b] : [];
+}
+const pad = document.getElementById("pad");
+pad.addEventListener("pointerdown", e => {
+  if (e.target.id === "gear") return;
+  e.preventDefault();
+  const p = { stick: stick.contains(e.target), keys: [] };
+  ptrs.set(e.pointerId, p);
+  (p.stick ? stickKeys : btnKeys)(p, e.clientX, e.clientY);
+  sync();
+});
+window.addEventListener("pointermove", e => {
+  const p = ptrs.get(e.pointerId); if (!p) return;
+  e.preventDefault();
+  (p.stick ? stickKeys : btnKeys)(p, e.clientX, e.clientY);   // slide between buttons
+  sync();
+}, { passive: false });
+const up = e => {
+  const p = ptrs.get(e.pointerId); if (!p) return;
+  if (p.stick) knob.style.transform = "";
+  ptrs.delete(e.pointerId); sync();
+};
+["pointerup", "pointercancel"].forEach(t => window.addEventListener(t, up));
+document.addEventListener("visibilitychange", () => { ptrs.clear(); knob.style.transform = ""; sync(); });
+pad.addEventListener("touchstart", e => e.preventDefault(), { passive: false });   // no zoom / callouts
+
+/* ---------- settings menu ---------- */
+const LS = (k, d) => { try { return localStorage.getItem(k) || d; } catch (e) { return d; } };
+const SAVE = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
+const OC = () => LS("oc", "300%");
+function applyOC() { try { window.EJS_emulator.gameManager.setVariable("snes9x_overclock_superfx", OC()); } catch (e) {} }
+function applyOpacity() { pad.style.opacity = LS("op", "0.6"); }
+function segs(id, values, labels, get, set) {
+  const box = document.getElementById(id);
+  box.innerHTML = "";
+  values.forEach((v, i) => {
+    const b = document.createElement("button");
+    b.textContent = labels[i];
+    b.className = get() === v ? "sel" : "";
+    b.onclick = () => { set(v); segs(id, values, labels, get, set); };
+    box.appendChild(b);
+  });
+}
+const menu = document.getElementById("menu");
+document.getElementById("gear").addEventListener("click", () => {
+  segs("oc", ["100%", "200%", "300%", "400%", "500%"], ["100%", "200%", "300%", "400%", "500%"], OC, v => { SAVE("oc", v); applyOC(); });
+  segs("op", ["0.35", "0.6", "0.85"], ["Transparentes", "Médios", "Opacos"], () => LS("op", "0.6"), v => { SAVE("op", v); applyOpacity(); });
+  menu.classList.remove("hidden");
+});
+document.getElementById("close").onclick = () => menu.classList.add("hidden");
+applyOpacity();
 
 try { if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {}); } catch (e) {}
 try { navigator.storage.persist().catch(() => {}); } catch (e) {}

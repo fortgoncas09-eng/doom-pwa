@@ -1,4 +1,4 @@
-const CACHE = 'snes-pwa-v3';
+const CACHE = 'snes-pwa-v4';
 const ASSETS = [
   './', './index.html', './manifest.webmanifest',
   './data/compression/extract7z.js',

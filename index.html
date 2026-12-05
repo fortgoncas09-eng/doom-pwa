@@ -17,7 +17,7 @@
     -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
   #game { position: fixed; inset: 0;
     padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
-  #setup { position: fixed; inset: 0; display: flex; flex-direction: column;
+  #setup { position: fixed; inset: 0; z-index: 10; display: flex; flex-direction: column;
     align-items: center; justify-content: center; gap: 16px; padding: 24px; text-align: center; }
   #setup h1 { margin: 0; font-size: 22px; }
   #setup p { margin: 0; max-width: 420px; color: #aaa; font-size: 15px; line-height: 1.4; }
@@ -35,12 +35,13 @@
 <body>
 <div id="setup" class="hidden">
   <h1>SNES Player</h1>
+  <small style="color:#666">v3</small>
   <p>Escolhe o ficheiro do jogo (.sfc, .smc ou .zip). Fica guardado neste iPhone, por isso só precisas de o escolher uma vez — depois funciona offline.</p>
   <label class="btn" id="pick" for="file">Escolher ROM<input type="file" id="file"></label>
   <div id="msg"></div>
   <p id="iosHint" class="hidden">Dica: no Safari toca em Partilhar → “Adicionar ao ecrã principal” para abrir em ecrã inteiro como app.</p>
 </div>
-<div id="game"></div>
+<div id="game" class="hidden"></div>
 <button class="btn secondary" id="reset" title="Trocar ROM">⟲ ROM</button>
 
 <script>
@@ -69,6 +70,7 @@ const delRom = () => dbOp("readwrite", s => s.delete(KEY));
 
 function start(rom, fromPicker) {
   document.getElementById("setup").classList.add("hidden");
+  document.getElementById("game").classList.remove("hidden");
   document.getElementById("reset").style.display = "block";
   window.EJS_player = "#game";
   window.EJS_core = "snes";

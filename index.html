@@ -31,11 +31,11 @@
     background: rgba(255,255,255,.14); border: 2px solid rgba(255,255,255,.35); }
   .b.on { background: rgba(255,255,255,.45); }
   .b.sm { border-radius: 18px; font-size: 13px; font-weight: 600; }
-  #stick { width: 150px; height: 150px; border-radius: 50%;
+  #stick { width: calc(150px * var(--sz, 1)); height: calc(150px * var(--sz, 1)); border-radius: 50%;
     background: rgba(255,255,255,.08); border: 2px solid rgba(255,255,255,.25); }
   #knob { position: absolute; left: 50%; top: 50%; width: 64px; height: 64px; margin: -32px 0 0 -32px;
     border-radius: 50%; background: rgba(255,255,255,.35); pointer-events: none; }
-  #abxy { width: 176px; height: 176px; }
+  #abxy { width: 176px; height: 176px; transform: scale(var(--sz, 1)); transform-origin: right bottom; }
   #abxy .b { position: absolute; width: 64px; height: 64px; }
   [data-b=X] { left: 56px; top: 0; }  [data-b=A] { right: 0; top: 56px; }
   [data-b=Y] { left: 0; top: 56px; }  [data-b=B] { left: 56px; bottom: 0; }
@@ -46,7 +46,6 @@
 
   /* lying down: controls on both sides of the picture */
   @media (orientation: landscape) {
-    #pad { opacity: .75; }
     #stick { left: calc(var(--sl) + 14px); bottom: calc(var(--sb) + 18px); }
     #abxy  { right: calc(var(--sr) + 10px); bottom: calc(var(--sb) + 10px); }
     #L { left: calc(var(--sl) + 14px); top: calc(var(--st) + 12px); }
@@ -57,8 +56,8 @@
   }
   /* upright: controls below the picture */
   @media (orientation: portrait) {
-    #stick { left: 22px; bottom: calc(var(--sb) + 48px); width: 170px; height: 170px; }
-    #abxy  { right: 16px; bottom: calc(var(--sb) + 40px); transform: scale(1.1); transform-origin: right bottom; }
+    #stick { left: 22px; bottom: calc(var(--sb) + 48px); width: calc(170px * var(--sz, 1)); height: calc(170px * var(--sz, 1)); }
+    #abxy  { right: 16px; bottom: calc(var(--sb) + 40px); transform: scale(calc(1.1 * var(--sz, 1))); }
     #L { left: 22px; top: calc(var(--st) + 75vw + 24px); }
     #R { right: 22px; top: calc(var(--st) + 75vw + 24px); }
     #SELECT { left: 50%; margin-left: -78px; top: calc(var(--st) + 75vw + 27px); }
@@ -69,14 +68,38 @@
     font: 600 12px/1.3 ui-monospace, monospace; color: #0f0; background: rgba(0,0,0,.6); padding: 2px 6px; border-radius: 6px; white-space: nowrap; }
   @media (orientation: portrait) { #fps { top: calc(var(--st) + 75vw + 116px); } }
 
-  #menu { position: fixed; inset: 0; z-index: 100; background: rgba(0,0,0,.85);
-    display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 12px;
-    padding: calc(var(--st) + 24px) 24px calc(var(--sb) + 24px); overflow-y: auto; text-align: center; }
-  #menu h2 { margin: 0; font-size: 18px; }
-  #menu p { margin: 0; color: #aaa; font-size: 13px; max-width: 380px; }
-  .seg { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; }
-  .seg button { background: #333; color: #fff; border: 0; border-radius: 10px; padding: 10px 14px; font-size: 15px; min-width: 64px; }
-  .seg button.sel { background: #c0281c; }
+  /* settings sheet */
+  #menu { position: fixed; inset: 0; z-index: 100; background: rgba(0,0,0,.6);
+    -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px);
+    display: flex; align-items: center; justify-content: center;
+    padding: calc(var(--st) + 12px) calc(var(--sr) + 12px) calc(var(--sb) + 12px) calc(var(--sl) + 12px); }
+  .sheet { width: 100%; max-width: 560px; max-height: 100%; overflow-y: auto; -webkit-overflow-scrolling: touch;
+    background: #17171a; border: 1px solid #2c2c31; border-radius: 20px; padding: 6px 18px 18px;
+    box-shadow: 0 20px 60px rgba(0,0,0,.6); }
+  .head { position: sticky; top: 0; background: #17171a; display: flex; align-items: center;
+    justify-content: space-between; padding: 12px 0 10px; border-bottom: 1px solid #2c2c31; z-index: 1; }
+  .head h2 { margin: 0; font-size: 20px; }
+  .x { width: 40px; height: 40px; border-radius: 50%; border: 0; background: #2c2c31; color: #fff; font-size: 20px; }
+  .sec { padding: 14px 0; border-bottom: 1px solid #232327; }
+  .sec:last-child { border-bottom: 0; }
+  .lbl { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; margin-bottom: 4px; }
+  .lbl b { font-size: 16px; }
+  .lbl span { color: #ff6b5e; font-size: 14px; font-weight: 600; }
+  .hint { color: #8d8d96; font-size: 13px; line-height: 1.35; margin: 0 0 10px; }
+  .seg { display: flex; background: #0e0e10; border-radius: 12px; padding: 3px; gap: 3px; }
+  .seg button { flex: 1 1 0; min-width: 0; background: transparent; color: #ccc; border: 0; border-radius: 9px;
+    padding: 10px 4px; font-size: 14px; font-weight: 600; min-height: 40px; }
+  .seg button.sel { background: #c0281c; color: #fff; }
+  .row2 { display: flex; gap: 10px; }
+  .row2 > div { flex: 1 1 0; min-width: 0; }
+  @media (max-width: 520px) { .row2 { flex-direction: column; gap: 0; } }
+  #apply { width: 100%; margin-top: 12px; }
+  #apply.hidden { display: none; }
+  .acts { display: flex; gap: 10px; padding-top: 14px; }
+  .acts button { flex: 1; min-height: 46px; border-radius: 12px; border: 0; font-size: 15px; font-weight: 600; }
+  #reset { background: #2c2c31; color: #ff8b80; }
+  #close { background: #c0281c; color: #fff; }
+  @media (orientation: landscape) and (max-height: 500px) { .sheet { max-width: 760px; } }
   #setup { position: fixed; inset: 0; z-index: 10; display: flex; flex-direction: column;
     align-items: center; justify-content: center; gap: 16px; padding: 24px; text-align: center; }
   #setup h1 { margin: 0; font-size: 22px; }
@@ -93,7 +116,7 @@
 <body>
 <div id="setup" class="hidden">
   <h1>SNES Player</h1>
-  <small style="color:#666">v5</small>
+  <small style="color:#666">v6</small>
   <p>Escolhe o ficheiro do jogo (.sfc, .smc ou .zip). Fica guardado neste iPhone, por isso só precisas de o escolher uma vez — depois funciona offline.</p>
   <label class="btn" id="pick" for="file">Escolher ROM<input type="file" id="file"></label>
   <div id="msg"></div>
@@ -111,19 +134,38 @@
   <div id="fps" class="hidden"></div>
 </div>
 <div id="menu" class="hidden">
-  <h2>Velocidade do chip Super FX</h2>
-  <p>Valores mais altos dão mais FPS sem acelerar o jogo. Se o som falhar ou ficar lento, baixa o valor.</p>
-  <div class="seg" id="oc"></div>
-  <h2 style="margin-top:10px">Overclock do processador da SNES</h2>
-  <p>Ajuda quando o jogo abranda com muitos inimigos. "Máximo" pode dar erros.</p>
-  <div class="seg" id="cpu"></div>
-  <h2 style="margin-top:10px">Contador de FPS</h2>
-  <div class="seg" id="fpsopt"></div>
-  <h2 style="margin-top:10px">Comandos</h2>
-  <div class="seg" id="op"></div>
-  <div class="seg" style="margin-top:10px">
-    <button id="reset">Trocar ROM</button>
-    <button id="close" class="sel">Voltar ao jogo</button>
+  <div class="sheet" role="dialog" aria-label="Definições">
+    <div class="head"><h2>Definições</h2><button class="x" id="x" aria-label="Fechar">✕</button></div>
+
+    <div class="sec">
+      <div class="lbl"><b>Super FX (FPS do Doom)</b><span id="ocv"></span></div>
+      <p class="hint">Acelera o chip gráfico do cartucho: mais imagens por segundo sem acelerar o jogo. Se o contador descer de 50, baixa.</p>
+      <div class="seg" id="oc"></div>
+    </div>
+    <div class="sec">
+      <div class="lbl"><b>Processador da SNES</b><span id="cpuv"></span></div>
+      <p class="hint">Ajuda quando há muitos inimigos no ecrã. "Máximo" pode causar erros.</p>
+      <div class="seg" id="cpu"></div>
+      <button class="btn hidden" id="apply">Aplicar agora (reinicia o jogo)</button>
+    </div>
+    <div class="sec row2">
+      <div>
+        <div class="lbl"><b>Tamanho dos comandos</b></div>
+        <div class="seg" id="sz"></div>
+      </div>
+      <div>
+        <div class="lbl"><b>Transparência</b></div>
+        <div class="seg" id="op"></div>
+      </div>
+    </div>
+    <div class="sec">
+      <div class="lbl"><b>Contador de FPS</b></div>
+      <div class="seg" id="fpsopt"></div>
+    </div>
+    <div class="acts">
+      <button id="reset">Trocar ROM</button>
+      <button id="close">Continuar a jogar</button>
+    </div>
   </div>
 </div>
 
@@ -155,8 +197,9 @@ function start(rom, fromPicker) {
   document.getElementById("setup").classList.add("hidden");
   document.getElementById("game").classList.remove("hidden");
   document.getElementById("pad").classList.remove("hidden");
-  window.EJS_defaultOptions = { snes9x_overclock_superfx: OC(), snes9x_overclock_cycles: CPU() };
-  window.EJS_onGameStart = () => applyOC();
+  patchSavedSettings();
+  window.EJS_defaultOptions = coreOpts();
+  window.EJS_onGameStart = onGameStart;
   window.EJS_player = "#game";
   window.EJS_core = "snes";
   window.EJS_pathtodata = "data/";
@@ -190,7 +233,7 @@ document.getElementById("file").onchange = async (e) => {
 };
 let armed = false;
 document.getElementById("reset").onclick = async (e) => {
-  if (!armed) { armed = true; e.target.textContent = "Tocar de novo p/ trocar"; setTimeout(() => { armed = false; e.target.textContent = "Trocar ROM"; }, 3000); return; }
+  if (!armed) { armed = true; e.target.textContent = "Toca de novo"; setTimeout(() => { armed = false; e.target.textContent = "Trocar ROM"; }, 3000); return; }
   try { await delRom(); } catch (err) {}
   location.reload();
 };
@@ -250,18 +293,43 @@ const up = e => {
 document.addEventListener("visibilitychange", () => { ptrs.clear(); knob.style.transform = ""; sync(); });
 pad.addEventListener("touchstart", e => e.preventDefault(), { passive: false });   // no zoom / callouts
 
-/* ---------- settings menu ---------- */
+/* ---------- settings ---------- */
 const LS = (k, d) => { try { return localStorage.getItem(k) || d; } catch (e) { return d; } };
 const SAVE = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
 const OC = () => LS("oc", "300%");
 const CPU = () => LS("cpu", "disabled");
-function applyOC() {
+const coreOpts = () => ({ snes9x_overclock_superfx: OC(), snes9x_overclock_cycles: CPU() });
+
+/* The emulator keeps its own saved copy of core options, which wins over defaults.
+   Write our values into it before the core boots: the SuperFX clock is only read at boot/reset. */
+function patchSavedSettings() {
   try {
-    const gm = window.EJS_emulator.gameManager;
-    gm.setVariable("snes9x_overclock_superfx", OC());
-    gm.setVariable("snes9x_overclock_cycles", CPU());
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (!/^ejs-.*-settings$/.test(k)) continue;
+      const o = JSON.parse(localStorage.getItem(k));
+      if (!o || typeof o.settings !== "object") continue;
+      Object.assign(o.settings, coreOpts());
+      localStorage.setItem(k, JSON.stringify(o));
+    }
   } catch (e) {}
 }
+function setCoreOpts() {
+  const emu = window.EJS_emulator;
+  for (const [k, v] of Object.entries(coreOpts())) {
+    try { emu.changeSettingOption(k, v); } catch (e) { try { emu.gameManager.setVariable(k, v); } catch (e2) {} }
+  }
+  try { emu.saveSettings(); } catch (e) {}
+}
+let booted = "";
+function onGameStart() { setCoreOpts(); booted = OC() + CPU(); }
+function applyAndRestart() {
+  setCoreOpts();
+  closeMenu();
+  // let the core read the new values on its next frames, then reset so the SuperFX clock is recalculated
+  setTimeout(() => { try { window.EJS_emulator.gameManager.restart(); } catch (e) {} booted = OC() + CPU(); refreshApply(); }, 400);
+}
+
 /* emulator speed meter: core frames per real second (PAL target 50) */
 const fpsEl = document.getElementById("fps");
 let lastF = null, lastT = 0;
@@ -272,13 +340,16 @@ setInterval(() => {
     const f = Number(window.EJS_emulator.gameManager.getFrameNum()), t = performance.now();
     if (lastF !== null && t > lastT) {
       const v = Math.round((f - lastF) * 1000 / (t - lastT));
-      fpsEl.textContent = "Emulador " + v + "/50 fps · FX " + OC() + " · CPU " + CPU();
+      fpsEl.textContent = "Emulador " + v + "/50 · Super FX " + OC();
       fpsEl.style.color = v >= 48 ? "#0f0" : v >= 40 ? "#ff0" : "#f55";
     }
     lastF = f; lastT = t;
   } catch (e) {}
 }, 1000);
-function applyOpacity() { pad.style.opacity = LS("op", "0.6"); }
+function applyLook() {
+  pad.style.opacity = LS("op", "0.6");
+  document.documentElement.style.setProperty("--sz", LS("sz", "1"));
+}
 function segs(id, values, labels, get, set) {
   const box = document.getElementById(id);
   box.innerHTML = "";
@@ -291,15 +362,32 @@ function segs(id, values, labels, get, set) {
   });
 }
 const menu = document.getElementById("menu");
-document.getElementById("gear").addEventListener("click", () => {
-  segs("oc", ["100%", "200%", "300%", "400%", "500%"], ["100%", "200%", "300%", "400%", "500%"], OC, v => { SAVE("oc", v); applyOC(); });
-  segs("cpu", ["disabled", "light", "compatible", "max"], ["Desligado", "Leve", "Compatível", "Máximo"], CPU, v => { SAVE("cpu", v); applyOC(); });
+const CPUL = { disabled: "Desligado", light: "Leve", compatible: "Compatível", max: "Máximo" };
+function refreshApply() {
+  document.getElementById("ocv").textContent = OC();
+  document.getElementById("cpuv").textContent = CPUL[CPU()];
+  document.getElementById("apply").classList.toggle("hidden", !booted || booted === OC() + CPU());
+}
+function openMenu() {
+  segs("oc", ["100%", "200%", "300%", "400%", "500%"], ["100", "200", "300", "400", "500"], OC, v => { SAVE("oc", v); refreshApply(); });
+  segs("cpu", Object.keys(CPUL), Object.values(CPUL), CPU, v => { SAVE("cpu", v); refreshApply(); });
+  segs("sz", ["0.85", "1", "1.15"], ["P", "M", "G"], () => LS("sz", "1"), v => { SAVE("sz", v); applyLook(); });
+  segs("op", ["0.35", "0.6", "0.9"], ["Muita", "Média", "Pouca"], () => LS("op", "0.6"), v => { SAVE("op", v); applyLook(); });
   segs("fpsopt", ["1", "0"], ["Mostrar", "Esconder"], () => LS("fps", "1"), v => { SAVE("fps", v); applyFps(); });
-  segs("op", ["0.35", "0.6", "0.85"], ["Transparentes", "Médios", "Opacos"], () => LS("op", "0.6"), v => { SAVE("op", v); applyOpacity(); });
+  refreshApply();
+  try { window.EJS_emulator.pause(); } catch (e) {}
   menu.classList.remove("hidden");
-});
-document.getElementById("close").onclick = () => menu.classList.add("hidden");
-applyOpacity(); applyFps();
+}
+function closeMenu() {
+  menu.classList.add("hidden");
+  try { window.EJS_emulator.play(); } catch (e) {}
+}
+document.getElementById("gear").addEventListener("click", openMenu);
+document.getElementById("close").onclick = closeMenu;
+document.getElementById("x").onclick = closeMenu;
+document.getElementById("apply").onclick = applyAndRestart;
+menu.addEventListener("click", e => { if (e.target === menu) closeMenu(); });
+applyLook(); applyFps();
 
 try { if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {}); } catch (e) {}
 try { navigator.storage.persist().catch(() => {}); } catch (e) {}

@@ -65,8 +65,13 @@
     #START  { left: 50%; margin-left: 8px;  top: calc(var(--st) + 75vw + 27px); }
     #gear { left: 50%; margin-left: -20px; top: calc(var(--st) + 75vw + 76px); }
   }
+  #fps { left: 50%; transform: translateX(-50%); top: calc(var(--st) + 42px); pointer-events: none !important;
+    font: 600 12px/1.3 ui-monospace, monospace; color: #0f0; background: rgba(0,0,0,.6); padding: 2px 6px; border-radius: 6px; white-space: nowrap; }
+  @media (orientation: portrait) { #fps { top: calc(var(--st) + 75vw + 116px); } }
+
   #menu { position: fixed; inset: 0; z-index: 100; background: rgba(0,0,0,.85);
-    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 24px; text-align: center; }
+    display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 12px;
+    padding: calc(var(--st) + 24px) 24px calc(var(--sb) + 24px); overflow-y: auto; text-align: center; }
   #menu h2 { margin: 0; font-size: 18px; }
   #menu p { margin: 0; color: #aaa; font-size: 13px; max-width: 380px; }
   .seg { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; }
@@ -88,7 +93,7 @@
 <body>
 <div id="setup" class="hidden">
   <h1>SNES Player</h1>
-  <small style="color:#666">v4</small>
+  <small style="color:#666">v5</small>
   <p>Escolhe o ficheiro do jogo (.sfc, .smc ou .zip). Fica guardado neste iPhone, por isso só precisas de o escolher uma vez — depois funciona offline.</p>
   <label class="btn" id="pick" for="file">Escolher ROM<input type="file" id="file"></label>
   <div id="msg"></div>
@@ -103,11 +108,17 @@
   <div class="b sm" id="SELECT" data-b="SELECT">Select</div>
   <div class="b sm" id="START" data-b="START">Start</div>
   <div class="b sm" id="gear">⚙</div>
+  <div id="fps" class="hidden"></div>
 </div>
 <div id="menu" class="hidden">
   <h2>Velocidade do chip Super FX</h2>
   <p>Valores mais altos dão mais FPS sem acelerar o jogo. Se o som falhar ou ficar lento, baixa o valor.</p>
   <div class="seg" id="oc"></div>
+  <h2 style="margin-top:10px">Overclock do processador da SNES</h2>
+  <p>Ajuda quando o jogo abranda com muitos inimigos. "Máximo" pode dar erros.</p>
+  <div class="seg" id="cpu"></div>
+  <h2 style="margin-top:10px">Contador de FPS</h2>
+  <div class="seg" id="fpsopt"></div>
   <h2 style="margin-top:10px">Comandos</h2>
   <div class="seg" id="op"></div>
   <div class="seg" style="margin-top:10px">
@@ -144,7 +155,7 @@ function start(rom, fromPicker) {
   document.getElementById("setup").classList.add("hidden");
   document.getElementById("game").classList.remove("hidden");
   document.getElementById("pad").classList.remove("hidden");
-  window.EJS_defaultOptions = { snes9x_overclock_superfx: OC() };
+  window.EJS_defaultOptions = { snes9x_overclock_superfx: OC(), snes9x_overclock_cycles: CPU() };
   window.EJS_onGameStart = () => applyOC();
   window.EJS_player = "#game";
   window.EJS_core = "snes";
@@ -243,7 +254,30 @@ pad.addEventListener("touchstart", e => e.preventDefault(), { passive: false });
 const LS = (k, d) => { try { return localStorage.getItem(k) || d; } catch (e) { return d; } };
 const SAVE = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
 const OC = () => LS("oc", "300%");
-function applyOC() { try { window.EJS_emulator.gameManager.setVariable("snes9x_overclock_superfx", OC()); } catch (e) {} }
+const CPU = () => LS("cpu", "disabled");
+function applyOC() {
+  try {
+    const gm = window.EJS_emulator.gameManager;
+    gm.setVariable("snes9x_overclock_superfx", OC());
+    gm.setVariable("snes9x_overclock_cycles", CPU());
+  } catch (e) {}
+}
+/* emulator speed meter: core frames per real second (PAL target 50) */
+const fpsEl = document.getElementById("fps");
+let lastF = null, lastT = 0;
+function applyFps() { fpsEl.classList.toggle("hidden", LS("fps", "1") !== "1"); }
+setInterval(() => {
+  if (fpsEl.classList.contains("hidden")) return;
+  try {
+    const f = Number(window.EJS_emulator.gameManager.getFrameNum()), t = performance.now();
+    if (lastF !== null && t > lastT) {
+      const v = Math.round((f - lastF) * 1000 / (t - lastT));
+      fpsEl.textContent = "Emulador " + v + "/50 fps · FX " + OC() + " · CPU " + CPU();
+      fpsEl.style.color = v >= 48 ? "#0f0" : v >= 40 ? "#ff0" : "#f55";
+    }
+    lastF = f; lastT = t;
+  } catch (e) {}
+}, 1000);
 function applyOpacity() { pad.style.opacity = LS("op", "0.6"); }
 function segs(id, values, labels, get, set) {
   const box = document.getElementById(id);
@@ -259,11 +293,13 @@ function segs(id, values, labels, get, set) {
 const menu = document.getElementById("menu");
 document.getElementById("gear").addEventListener("click", () => {
   segs("oc", ["100%", "200%", "300%", "400%", "500%"], ["100%", "200%", "300%", "400%", "500%"], OC, v => { SAVE("oc", v); applyOC(); });
+  segs("cpu", ["disabled", "light", "compatible", "max"], ["Desligado", "Leve", "Compatível", "Máximo"], CPU, v => { SAVE("cpu", v); applyOC(); });
+  segs("fpsopt", ["1", "0"], ["Mostrar", "Esconder"], () => LS("fps", "1"), v => { SAVE("fps", v); applyFps(); });
   segs("op", ["0.35", "0.6", "0.85"], ["Transparentes", "Médios", "Opacos"], () => LS("op", "0.6"), v => { SAVE("op", v); applyOpacity(); });
   menu.classList.remove("hidden");
 });
 document.getElementById("close").onclick = () => menu.classList.add("hidden");
-applyOpacity();
+applyOpacity(); applyFps();
 
 try { if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {}); } catch (e) {}
 try { navigator.storage.persist().catch(() => {}); } catch (e) {}
